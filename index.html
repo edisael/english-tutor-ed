@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>English Tutor — by Ed</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&family=DM+Mono&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f0e0c;
+  --surface: #1a1916;
+  --surface2: #242320;
+  --border: #2e2d2a;
+  --accent: #c9a84c;
+  --accent2: #8bbf6e;
+  --accent3: #6eaabf;
+  --text: #f0ede6;
+  --muted: #8a877f;
+  --danger: #bf6e6e;
+  --serif: 'DM Serif Display', Georgia, serif;
+  --sans: 'DM Sans', sans-serif;
+  --mono: 'DM Mono', monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 15px; min-height: 100vh; display: flex; flex-direction: column; }
+
+/* ── API Key Modal ── */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.85);
+  display: flex; align-items: center; justify-content: center; z-index: 999;
+}
+.modal-box {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 2rem; max-width: 420px; width: 90%;
+}
+.modal-box h2 { font-family: var(--serif); color: var(--accent); font-size: 1.4rem; margin-bottom: .4rem; }
+.modal-box p { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 1.2rem; }
+.modal-box input {
+  width: 100%; background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 8px; padding: .65rem .9rem; color: var(--text);
+  font-family: var(--mono); font-size: 13px; outline: none; margin-bottom: .4rem;
+}
+.modal-box input:focus { border-color: var(--accent); }
+.modal-tabs { display: flex; gap: 8px; margin-bottom: 1rem; }
+.mtab {
+  flex: 1; padding: .5rem; border-radius: 6px; border: 1px solid var(--border);
+  background: transparent; color: var(--muted); font-family: var(--mono); font-size: 11px;
+  cursor: pointer; transition: all .15s;
+}
+.mtab.active { border-color: var(--accent); color: var(--accent); background: rgba(201,168,76,.08); }
+.modal-note { font-size: 11px; color: var(--muted); margin-bottom: 1rem; line-height: 1.5; }
+.modal-note a { color: var(--accent3); }
+.modal-submit {
+  width: 100%; padding: .7rem; background: var(--accent); border: none;
+  border-radius: 8px; color: #0f0e0c; font-family: var(--sans); font-weight: 600;
+  font-size: 14px; cursor: pointer;
+}
+.modal-submit:hover { opacity: .85; }
+
+/* ── Header ── */
+header {
+  padding: 1rem 1.5rem; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--surface); flex-shrink: 0;
+}
+.logo { font-family: var(--serif); font-size: 1.3rem; color: var(--accent); }
+.logo span { color: var(--muted); font-style: italic; font-size: .95rem; }
+.header-right { display: flex; align-items: center; gap: 12px; }
+.level-bar { display: flex; gap: 5px; }
+.lbtn {
+  font-size: 11px; font-family: var(--mono); padding: 4px 9px;
+  border: 1px solid var(--border); border-radius: 4px;
+  background: transparent; color: var(--muted); cursor: pointer; transition: all .15s;
+}
+.lbtn.active { border-color: var(--accent); color: var(--accent); background: rgba(201,168,76,.08); }
+.lbtn:hover { border-color: var(--accent); color: var(--accent); }
+.api-indicator {
+  font-size: 11px; font-family: var(--mono); padding: 4px 10px;
+  border-radius: 20px; border: 1px solid;
+  cursor: pointer;
+}
+.api-indicator.gemini { border-color: rgba(66,133,244,.4); color: #4285f4; background: rgba(66,133,244,.08); }
+.api-indicator.claude { border-color: rgba(201,168,76,.4); color: var(--accent); background: rgba(201,168,76,.08); }
+
+/* ── Layout ── */
+.app { display: flex; flex: 1; overflow: hidden; height: calc(100vh - 57px); }
+
+/* ── Sidebar ── */
+.sidebar {
+  width: 210px; flex-shrink: 0; background: var(--surface);
+  border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow-y: auto;
+}
+.sidebar-section { padding: .75rem 1rem .3rem; font-size: 10px; font-family: var(--mono); color: var(--muted); letter-spacing: .1em; }
+.module-btn {
+  display: flex; align-items: center; gap: 9px; padding: .55rem 1rem;
+  cursor: pointer; border: none; background: transparent; color: var(--text);
+  font-family: var(--sans); font-size: 13px; text-align: left; width: 100%;
+  border-left: 2px solid transparent; transition: all .15s;
+}
+.module-btn:hover { background: var(--surface2); color: var(--accent); }
+.module-btn.active { background: var(--surface2); border-left-color: var(--accent); color: var(--accent); }
+.module-btn .micon { width: 16px; height: 16px; flex-shrink: 0; opacity: .65; }
+.module-btn.active .micon, .module-btn:hover .micon { opacity: 1; }
+.sidebar-divider { border: none; border-top: 1px solid var(--border); margin: .4rem 0; }
+
+/* ── Main ── */
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+/* ── Chat ── */
+.chat-panel { flex: 1; overflow-y: auto; padding: 1.25rem 1.5rem; display: flex; flex-direction: column; gap: .9rem; }
+.msg { display: flex; gap: 9px; animation: fadein .2s ease; }
+.msg.user { flex-direction: row-reverse; }
+@keyframes fadein { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:none; } }
+.avatar {
+  width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 600; font-family: var(--mono);
+}
+.avatar.tutor { background: rgba(201,168,76,.12); color: var(--accent); border: 1px solid rgba(201,168,76,.25); }
+.avatar.user  { background: rgba(139,191,110,.12); color: var(--accent2); border: 1px solid rgba(139,191,110,.25); }
+.bubble {
+  max-width: 80%; padding: .7rem .95rem;
+  border-radius: 4px 12px 12px 12px;
+  background: var(--surface); border: 1px solid var(--border);
+  font-size: 14px; line-height: 1.7;
+}
+.msg.user .bubble {
+  background: rgba(139,191,110,.06); border-color: rgba(139,191,110,.18);
+  border-radius: 12px 4px 12px 12px;
+}
+.bubble strong { color: var(--accent); font-weight: 500; }
+.bubble em { color: var(--accent3); font-style: normal; }
+.bubble code { font-family: var(--mono); background: var(--surface2); padding: 1px 5px; border-radius: 3px; font-size: 13px; color: var(--accent); }
+.grammar-box {
+  margin-top: .65rem; padding: .55rem .85rem;
+  background: var(--surface2); border-left: 3px solid var(--accent);
+  border-radius: 0 6px 6px 0; font-size: 13px; line-height: 1.65;
+}
+.translation-box {
+  margin-top: .65rem; padding: .55rem .85rem;
+  background: var(--surface2); border-left: 3px solid var(--accent3);
+  border-radius: 0 6px 6px 0; font-size: 13px; line-height: 1.65; color: var(--accent3);
+}
+.correction-box {
+  margin-top: .65rem; padding: .55rem .85rem;
+  background: rgba(191,110,110,.07); border-left: 3px solid var(--danger);
+  border-radius: 0 6px 6px 0; font-size: 13px; line-height: 1.65; color: #e08a8a;
+}
+
+/* Typing indicator */
+.typing-dots { display: flex; gap: 4px; align-items: center; padding: 4px 0; }
+.typing-dots span { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: bounce 1s infinite; }
+.typing-dots span:nth-child(2) { animation-delay: .15s; }
+.typing-dots span:nth-child(3) { animation-delay: .3s; }
+@keyframes bounce { 0%,80%,100%{transform:scale(.8);opacity:.5} 40%{transform:scale(1.1);opacity:1} }
+
+/* ── Input zone ── */
+.input-zone { padding: .9rem 1.5rem; border-top: 1px solid var(--border); background: var(--surface); flex-shrink: 0; }
+.quick-btns { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: .7rem; }
+.qbtn {
+  font-size: 11px; font-family: var(--mono); padding: 3px 9px; border-radius: 20px;
+  border: 1px solid var(--border); background: transparent; color: var(--muted);
+  cursor: pointer; transition: all .15s; white-space: nowrap;
+}
+.qbtn:hover { border-color: var(--accent); color: var(--accent); }
+.input-row { display: flex; gap: 8px; }
+textarea {
+  flex: 1; background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 8px; padding: .6rem .85rem; color: var(--text);
+  font-family: var(--sans); font-size: 14px; resize: none; outline: none; line-height: 1.5;
+  transition: border-color .15s;
+}
+textarea:focus { border-color: var(--accent); }
+textarea::placeholder { color: var(--muted); }
+.send-btn {
+  padding: 0 1.2rem; background: var(--accent); border: none; border-radius: 8px;
+  color: #0f0e0c; font-family: var(--sans); font-weight: 600; font-size: 13px;
+  cursor: pointer; transition: opacity .15s;
+}
+.send-btn:hover { opacity: .85; }
+.send-btn:disabled { opacity: .35; cursor: default; }
+
+/* ── Exercise panel ── */
+.ex-panel {
+  width: 320px; flex-shrink: 0; background: var(--surface);
+  border-left: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden;
+}
+.ep-head {
+  padding: .8rem 1rem; border-bottom: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 10px; font-family: var(--mono); color: var(--muted); letter-spacing: .08em;
+}
+.ep-body { flex: 1; overflow-y: auto; padding: .9rem; }
+.ex-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: .9rem; margin-bottom: .7rem; }
+.ex-label { font-size: 10px; font-family: var(--mono); color: var(--muted); letter-spacing: .1em; margin-bottom: .5rem; }
+.ex-q { font-size: 14px; line-height: 1.6; margin-bottom: .7rem; }
+.ex-q em { color: var(--accent); font-style: normal; }
+.ex-opts { display: flex; flex-direction: column; gap: 5px; }
+.opt-btn {
+  padding: .45rem .7rem; border: 1px solid var(--border); border-radius: 6px;
+  background: transparent; color: var(--text); font-family: var(--sans); font-size: 13px;
+  text-align: left; cursor: pointer; transition: all .15s;
+}
+.opt-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); background: rgba(201,168,76,.05); }
+.opt-btn.correct { border-color: var(--accent2)!important; color: var(--accent2)!important; background: rgba(139,191,110,.08)!important; }
+.opt-btn.wrong   { border-color: var(--danger)!important;  color: var(--danger)!important;  background: rgba(191,110,110,.08)!important; }
+.ex-fb { font-size: 12px; margin-top: .55rem; padding: .45rem .65rem; border-radius: 5px; line-height: 1.55; display: none; }
+.ex-fb.show { display: block; }
+.ex-fb.ok { background: rgba(139,191,110,.09); color: var(--accent2); border-left: 2px solid var(--accent2); }
+.ex-fb.ko { background: rgba(191,110,110,.09); color: var(--danger); border-left: 2px solid var(--danger); }
+.next-ex {
+  margin-top: .55rem; width: 100%; padding: .45rem;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+  color: var(--muted); font-family: var(--mono); font-size: 11px; cursor: pointer; display: none;
+}
+.next-ex.show { display: block; }
+.next-ex:hover { border-color: var(--accent); color: var(--accent); }
+.score-bar {
+  padding: .6rem 1rem; border-top: 1px solid var(--border);
+  display: flex; align-items: center; gap: 8px;
+  font-size: 11px; font-family: var(--mono); color: var(--muted);
+}
+.score-dots { display: flex; gap: 4px; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--border); }
+.dot.ok { background: var(--accent2); }
+.dot.ko { background: var(--danger); }
+
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- ── API Key Modal ── -->
+<div class="modal-overlay" id="apiModal">
+  <div class="modal-box">
+    <h2>English Tutor — by Ed</h2>
+    <p>Conecta tu IA favorita para activar el tutor. Tu clave se guarda solo en este navegador.</p>
+    <div class="modal-tabs">
+      <button class="mtab active" id="tabGemini" onclick="selectProvider('gemini')">Gemini (Google)</button>
+      <button class="mtab" id="tabClaude" onclick="selectProvider('claude')">Claude (Anthropic)</button>
+    </div>
+    <input type="password" id="apiKeyInput" placeholder="Pega tu API Key aquí…" />
+    <p class="modal-note" id="apiNote">
+      Obtén tu clave gratis en <a href="https://aistudio.google.com" target="_blank">aistudio.google.com</a> → "Get API key".
+    </p>
+    <button class="modal-submit" onclick="saveApiKey()">Activar Tutor</button>
+  </div>
+</div>
+
+<!-- ── Header ── -->
+<header>
+  <div class="logo">English Tutor <span>by Ed</span></div>
+  <div class="header-right">
+    <div class="level-bar">
+      <span style="font-size:10px;color:var(--muted);font-family:var(--mono);margin-right:3px;">LVL</span>
+      <button class="lbtn active" data-level="A1">A1</button>
+      <button class="lbtn" data-level="A2">A2</button>
+      <button class="lbtn" data-level="B1">B1</button>
+      <button class="lbtn" data-level="B2">B2</button>
+      <button class="lbtn" data-level="C1">C1</button>
+    </div>
+    <div class="api-indicator" id="apiIndicator" onclick="resetKey()">⬤ Gemini</div>
+  </div>
+</header>
+
+<div class="app">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-section">MÓDULOS</div>
+    <button class="module-btn active" data-module="chat">
+      <svg class="micon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+      Tutor con IA
+    </button>
+    <button class="module-btn" data-module="grammar">
+      <svg class="micon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>
+      Quiz Gramática
+    </button>
+    <button class="module-btn" data-module="vocab">
+      <svg class="micon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16M9 4v16"/></svg>
+      Vocabulario
+    </button>
+    <button class="module-btn" data-module="fill">
+      <svg class="micon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6h16M4 12h10M4 18h12"/></svg>
+      Fill in the blank
+    </button>
+    <button class="module-btn" data-module="translate">
+      <svg class="micon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>
+      Traducción
+    </button>
+    <button class="module-btn" data-module="dictation">
+      <svg class="micon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8"/></svg>
+      Dictado (voz)
+    </button>
+
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section">TEMA</div>
+    <button class="module-btn active" data-topic="general">
+      <svg class="micon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 3a15 15 0 010 18M3 12h18"/></svg>
+      General
+    </button>
+    <button class="module-btn" data-topic="business">
+      <svg class="micon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="7" width="20" height="15" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
+      Negocios
+    </button>
+    <button class="module-btn" data-topic="legal">
+      <svg class="micon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 6l9-3 9 3M3 6v12l9 3 9-3V6"/></svg>
+      Legal / Derecho
+    </button>
+    <button class="module-btn" data-topic="travel">
+      <svg class="micon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.81 19.79 19.79 0 01.22 1.18 2 2 0 012.22 0h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.91 7.91a16 16 0 006.18 6.18l1.28-1.28a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
+      Viajes
+    </button>
+    <button class="module-btn" data-topic="accounting">
+      <svg class="micon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
+      Contabilidad
+    </button>
+  </aside>
+
+  <!-- Chat -->
+  <main class="main">
+    <div class="chat-panel" id="chatPanel">
+      <div class="msg">
+        <div class="avatar tutor">Ed</div>
+        <div class="bubble">
+          <strong>¡Bienvenido/a!</strong> Soy <em>Tutor Ed</em>, tu asistente de inglés con IA. Puedo ayudarte a:<br><br>
+          • <strong>Explicar gramática</strong> con el porqué de cada regla<br>
+          • <strong>Traducir</strong> — escribe <code>traduce: [tu texto]</code><br>
+          • <strong>Corregirte</strong> — escribe en inglés y te doy feedback<br>
+          • <strong>Practicar vocabulario</strong> jurídico, contable y de negocios<br>
+          • <strong>Dictar</strong> en voz alta para que practiques escritura<br><br>
+          Selecciona tu nivel arriba y elige un módulo. ¿Empezamos?
+        </div>
+      </div>
+    </div>
+
+    <div class="input-zone">
+      <div class="quick-btns" id="quickBtns">
+        <button class="qbtn" onclick="quickSend('¿Por qué se usa have been y no was? Explícame con ejemplos')">¿Por qué "have been"?</button>
+        <button class="qbtn" onclick="quickSend('traduce: No sé qué decirle cuando llegue mañana.')">Traduce una frase</button>
+        <button class="qbtn" onclick="quickSend('Explícame los tres tipos de condicionales con ejemplos prácticos')">Condicionales</button>
+        <button class="qbtn" onclick="quickSend('Corrígeme este texto en inglés: She dont know the answer and yesterday she go to the store')">Corrígeme</button>
+        <button class="qbtn" onclick="quickSend('Dame vocabulario esencial de contratos en inglés con traducción y ejemplo')">Vocabulario legal</button>
+        <button class="qbtn" onclick="quickSend('¿Cuál es la diferencia entre make y do? Dame 5 ejemplos de cada uno')">Make vs Do</button>
+        <button class="qbtn" onclick="quickSend('Explícame el present perfect vs simple past con ejemplos de negocios')">Present perfect</button>
+      </div>
+      <div class="input-row">
+        <textarea id="userInput" rows="2" placeholder="Escribe tu pregunta en español o inglés… (Enter para enviar)" onkeydown="handleKey(event)"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()">Enviar</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Exercise panel -->
+  <aside class="ex-panel">
+    <div class="ep-head">
+      <span id="epTitle">EJERCICIOS</span>
+      <button class="qbtn" onclick="loadExercises()" style="font-size:10px;padding:2px 7px;">↺ nuevo</button>
+    </div>
+    <div class="ep-body" id="epBody">
+      <div style="color:var(--muted);font-size:13px;text-align:center;padding:2rem 1rem;line-height:1.8;">
+        Los ejercicios aparecerán aquí.<br>Selecciona un módulo para comenzar.
+      </div>
+    </div>
+    <div class="score-bar">
+      <span>Score:</span>
+      <div class="score-dots" id="scoreDots"></div>
+      <span id="scoreText" style="margin-left:auto;color:var(--text);">0 / 0</span>
+    </div>
+  </aside>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+//  CONFIGURACIÓN DE PROVEEDOR Y API KEY
+// ══════════════════════════════════════════════
+let provider = localStorage.getItem('tutor_provider') || 'gemini';
+let API_KEY   = localStorage.getItem('tutor_key_' + provider) || '';
+
+const GEMINI_URL = key => `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`;
+const CLAUDE_URL = 'https://api.anthropic.com/v1/messages';
+
+function selectProvider(p) {
+  provider = p;
+  document.getElementById('tabGemini').classList.toggle('active', p === 'gemini');
+  document.getElementById('tabClaude').classList.toggle('active', p === 'claude');
+  const notes = {
+    gemini: 'Obtén tu clave gratis en <a href="https://aistudio.google.com" target="_blank">aistudio.google.com</a> → "Get API key".',
+    claude: 'Obtén tu clave en <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> → "API Keys".'
+  };
+  document.getElementById('apiNote').innerHTML = notes[p];
+  const saved = localStorage.getItem('tutor_key_' + p) || '';
+  document.getElementById('apiKeyInput').value = saved;
+}
+
+function saveApiKey() {
+  const key = document.getElementById('apiKeyInput').value.trim();
+  if (!key) { alert('Pega tu API key para continuar.'); return; }
+  API_KEY = key;
+  localStorage.setItem('tutor_provider', provider);
+  localStorage.setItem('tutor_key_' + provider, key);
+  document.getElementById('apiModal').style.display = 'none';
+  updateIndicator();
+  addMsg('tutor', `<strong>¡Conectado!</strong> Usando <em>${provider === 'gemini' ? 'Gemini 2.0 Flash' : 'Claude Sonnet'}</em>. Nivel: <strong>${currentLevel}</strong> · Tema: <strong>${TOPIC_LABELS[currentTopic]}</strong>. ¿Por dónde empezamos?`);
+}
+
+function resetKey() {
+  if (confirm('¿Cambiar API key o proveedor?')) {
+    document.getElementById('apiModal').style.display = 'flex';
+    selectProvider(provider);
+    document.getElementById('apiKeyInput').value = API_KEY;
+  }
+}
+
+function updateIndicator() {
+  const el = document.getElementById('apiIndicator');
+  el.textContent = provider === 'gemini' ? '⬤ Gemini' : '⬤ Claude';
+  el.className = 'api-indicator ' + provider;
+}
+
+// Mostrar modal si no hay key
+if (!API_KEY) {
+  document.getElementById('apiModal').style.display = 'flex';
+  selectProvider(provider);
+} else {
+  document.getElementById('apiModal').style.display = 'none';
+  updateIndicator();
+}
+
+// ══════════════════════════════════════════════
+//  ESTADO GLOBAL
+// ══════════════════════════════════════════════
+let currentLevel  = 'A1';
+let currentTopic  = 'general';
+let currentModule = 'chat';
+let chatHistory   = [];
+let score = { ok: 0, total: 0 };
+
+const TOPICS = {
+  general:    'Inglés general cotidiano',
+  business:   'Inglés de negocios y empresas',
+  legal:      'Inglés legal y jurídico (contratos, litigios)',
+  travel:     'Inglés para viajes',
+  accounting: 'Inglés contable y financiero (IFRS, SII)'
+};
+const TOPIC_LABELS = { general:'General', business:'Negocios', legal:'Legal', travel:'Viajes', accounting:'Contabilidad' };
+
+// ══════════════════════════════════════════════
+//  SYSTEM PROMPT DINÁMICO
+// ══════════════════════════════════════════════
+const getSystemPrompt = () => `
+Eres "Tutor Ed", un asistente de IA especializado en enseñar inglés a profesionales hispanos.
+CONTEXTO DEL ALUMNO: Profesional venezolano-chileno, Licenciado en Administración y Derecho, con formación en Contaduría Pública (LUZ, Venezuela) y 7 años de experiencia administrativa en Chile. Domina terminología legal, contable y empresarial en español.
+NIVEL ACTUAL DEL ALUMNO: ${currentLevel}
+TEMA DE PRÁCTICA: ${TOPICS[currentTopic]}
+
+REGLAS OBLIGATORIAS:
+1. Responde SIEMPRE en ESPAÑOL, salvo que el alumno pida practicar en inglés.
+2. Cuando expliques gramática, da: REGLA GENERAL → EXCEPCIONES → mínimo 2 EJEMPLOS comparando español vs inglés. Usa el tag [GRAMÁTICA] para este bloque.
+3. Cuando el alumno empiece con "traduce:", traduce al inglés (o al español si ya está en inglés) y añade notas de uso, registro (formal/informal) y posibles errores de un hispano. Usa el tag [TRADUCCIÓN] para el resultado.
+4. Si el alumno escribe en inglés con errores, CORRÍGELO primero con elegancia académica, explica el error y da la versión correcta. Usa [CORRECCIÓN] para este bloque.
+5. Cuando el alumno diga "¿por qué?", explica el ORIGEN de la regla (etimología, lógica del idioma), no solo la regla.
+6. Si el tema es LEGAL o CONTABILIDAD, usa ejemplos con terminología del SII, IFRS, contratos chilenos o venezolanos.
+7. Todo ejemplo en inglés lleva traducción al español entre paréntesis.
+8. Sé cálido, paciente y académico. Celebra los avances.
+9. Máximo 350 palabras salvo que el alumno pida una explicación extensa.
+10. Si el alumno pide un ejercicio, dalo estructurado con pregunta, opciones A/B/C/D y respuesta al final.
+
+FORMATO DE TAGS:
+- [GRAMÁTICA] ... regla y ejemplos ... [/GRAMÁTICA]
+- [TRADUCCIÓN] ... texto traducido + notas ... [/TRADUCCIÓN]
+- [CORRECCIÓN] ... texto corregido + explicación ... [/CORRECCIÓN]
+`;
+
+// ══════════════════════════════════════════════
+//  CONEXIÓN CON IA (GEMINI O CLAUDE)
+// ══════════════════════════════════════════════
+async function callAI(userText) {
+  if (provider === 'gemini') return callGemini(userText);
+  return callClaude(userText);
+}
+
+async function callGemini(userText) {
+  const contents = chatHistory.map(h => ({
+    role: h.role === 'user' ? 'user' : 'model',
+    parts: [{ text: h.content }]
+  }));
+  contents.push({ role: 'user', parts: [{ text: userText }] });
+
+  const res = await fetch(GEMINI_URL(API_KEY), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents,
+      systemInstruction: { parts: [{ text: getSystemPrompt() }] },
+      generationConfig: { temperature: 0.7, maxOutputTokens: 800 }
+    })
+  });
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  return data.candidates[0].content.parts[0].text;
+}
+
+async function callClaude(userText) {
+  const messages = chatHistory.map(h => ({ role: h.role, content: h.content }));
+  messages.push({ role: 'user', content: userText });
+
+  const res = await fetch(CLAUDE_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY, 'anthropic-version': '2023-06-01' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1000,
+      system: getSystemPrompt(),
+      messages: messages.slice(-14)
+    })
+  });
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  return data.content[0].text;
+}
+
+// ══════════════════════════════════════════════
+//  CHAT UI
+// ══════════════════════════════════════════════
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function quickSend(text) {
+  document.getElementById('userInput').value = text;
+  sendMessage();
+}
+
+async function sendMessage() {
+  const input = document.getElementById('userInput');
+  const text  = input.value.trim();
+  if (!text || !API_KEY) return;
+  input.value = '';
+  addMsg('user', escHtml(text));
+  await sendToTutor(text);
+}
+
+async function sendToTutor(text) {
+  const btn = document.getElementById('sendBtn');
+  btn.disabled = true;
+  addTyping();
+  try {
+    const reply = await callAI(text);
+    chatHistory.push({ role: 'user', content: text });
+    chatHistory.push({ role: 'assistant', content: reply });
+    removeTyping();
+    typeEffect(reply);
+  } catch(e) {
+    removeTyping();
+    addMsg('tutor', `<span style="color:var(--danger)">Error: ${escHtml(e.message || 'Verifica tu API key o conexión.')}</span>`);
+    console.error(e);
+  }
+  btn.disabled = false;
+}
+
+function addMsg(role, html) {
+  const panel = document.getElementById('chatPanel');
+  const div = document.createElement('div');
+  div.className = 'msg' + (role === 'user' ? ' user' : '');
+  div.innerHTML = `<div class="avatar ${role === 'user' ? 'user' : 'tutor'}">${role === 'user' ? 'Yo' : 'Ed'}</div><div class="bubble">${html}</div>`;
+  panel.appendChild(div);
+  panel.scrollTop = panel.scrollHeight;
+}
+
+function addTyping() {
+  const panel = document.getElementById('chatPanel');
+  const div = document.createElement('div');
+  div.className = 'msg'; div.id = 'typingMsg';
+  div.innerHTML = `<div class="avatar tutor">Ed</div><div class="bubble"><div class="typing-dots"><span></span><span></span><span></span></div></div>`;
+  panel.appendChild(div);
+  panel.scrollTop = panel.scrollHeight;
+}
+function removeTyping() { const t = document.getElementById('typingMsg'); if (t) t.remove(); }
+
+// Efecto de escritura caracter a caracter
+function typeEffect(rawText) {
+  const panel = document.getElementById('chatPanel');
+  const div = document.createElement('div');
+  div.className = 'msg';
+  div.innerHTML = `<div class="avatar tutor">Ed</div><div class="bubble" id="activeTyping"></div>`;
+  panel.appendChild(div);
+  const bubble = document.getElementById('activeTyping');
+  // Formateamos primero y lo escribimos de golpe para no romper HTML
+  bubble.innerHTML = formatReply(rawText);
+  bubble.removeAttribute('id');
+  // Animación de aparición suave ya viene del CSS (fadein)
+  panel.scrollTop = panel.scrollHeight;
+}
+
+function formatReply(text) {
+  let h = escHtml(text);
+  // Negritas y cursivas markdown
+  h = h.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  h = h.replace(/\*(.+?)\*/g, '<em>$1</em>');
+  h = h.replace(/`(.+?)`/g, '<code>$1</code>');
+  // Bullets
+  h = h.replace(/^[-•►]\s+(.+)$/gm, '<div style="padding-left:.8rem;margin:.12rem 0">• $1</div>');
+  // Tags especiales
+  h = h.replace(/\[GRAMÁTICA\]([\s\S]*?)\[\/GRAMÁTICA\]/g, '<div class="grammar-box">$1</div>');
+  h = h.replace(/\[TRADUCCIÓN\]([\s\S]*?)\[\/TRADUCCIÓN\]/g, '<div class="translation-box">$1</div>');
+  h = h.replace(/\[CORRECCIÓN\]([\s\S]*?)\[\/CORRECCIÓN\]/g, '<div class="correction-box">$1</div>');
+  // Saltos de línea
+  h = h.replace(/\n{2,}/g, '<br><br>');
+  h = h.replace(/\n/g, '<br>');
+  return h;
+}
+
+function escHtml(t) {
+  return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ══════════════════════════════════════════════
+//  MÓDULOS Y TEMAS
+// ══════════════════════════════════════════════
+const MODULE_HINTS = {
+  grammar:   () => `Dame 4 preguntas de gramática en inglés nivel ${currentLevel}, tema ${TOPICS[currentTopic]}. Formato: pregunta + 4 opciones A/B/C/D + respuesta correcta + explicación en español.`,
+  vocab:     () => `Enséñame 6 palabras o expresiones clave de ${TOPICS[currentTopic]} en inglés nivel ${currentLevel}. Para cada una: palabra, pronunciación aproximada, traducción, ejemplo en oración y error típico de un hispano.`,
+  fill:      () => `Dame 4 ejercicios de fill-in-the-blank sobre ${TOPICS[currentTopic]} nivel ${currentLevel}. Cada uno con la oración, la palabra que falta y la explicación gramatical.`,
+  translate: () => `Vamos a practicar traducción del español al inglés. Dame 3 frases de ${TOPICS[currentTopic]} para que yo las traduzca, sin darme la respuesta todavía.`,
+  dictation: () => `Dame 3 oraciones cortas en inglés nivel ${currentLevel} sobre ${TOPICS[currentTopic]} para practicar dictado. Escríbelas claras y luego dime cómo pronunciarlas fonéticamente en español.`
+};
+
+document.querySelectorAll('[data-module]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-module]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentModule = btn.dataset.module;
+    document.getElementById('epTitle').textContent = 'EJERCICIOS — ' + currentModule.toUpperCase();
+    if (currentModule !== 'chat') {
+      loadExercises();
+      sendToTutor(MODULE_HINTS[currentModule]());
+    }
+  });
+});
+
+document.querySelectorAll('[data-topic]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-topic]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentTopic = btn.dataset.topic;
+    addMsg('tutor', `Tema cambiado a <strong>${TOPIC_LABELS[currentTopic]}</strong>. Usaré vocabulario y ejemplos de ese contexto.`);
+  });
+});
+
+document.querySelectorAll('[data-level]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-level]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentLevel = btn.dataset.level;
+    addMsg('tutor', `Nivel ajustado a <strong>${currentLevel}</strong>. Adaptaré la complejidad de mis explicaciones.`);
+  });
+});
+
+// ══════════════════════════════════════════════
+//  EJERCICIOS LOCALES (sin IA)
+// ══════════════════════════════════════════════
+const EX_BANK = {
+  grammar: {
+    A1: [
+      { q:'She ___ a teacher.', opts:['am','is','are','be'], ans:1, exp:'"She" (3ª persona singular) → siempre IS. Recuerda: I am · You are · He/She/It IS.' },
+      { q:'___ you speak English?', opts:['Do','Does','Are','Is'], ans:0, exp:'Preguntas con "you" en presente simple → DO. "Does" es solo para he/she/it.' },
+      { q:'There ___ two documents on the desk.', opts:['is','are','am','be'], ans:1, exp:'"Two documents" es plural → ARE. "There is" para singular, "There are" para plural.' },
+      { q:'I ___ 30 years old.', opts:['have','am','is','are'], ans:1, exp:'La edad en inglés usa TO BE: "I AM 30". En español dices "tengo", en inglés "soy/tengo" = AM.' }
+    ],
+    B1: [
+      { q:'By the time she arrived, they ___ already left.', opts:['have','had','has','were'], ans:1, exp:'"By the time" + pasado → Past Perfect (had + participio). Acción anterior a otra en el pasado.' },
+      { q:'If I ___ more money, I would travel.', opts:['have','had','has','having'], ans:1, exp:'Condicional tipo 2 (hipotético presente): If + past simple → would + infinitivo.' },
+      { q:'She suggested ___ the contract again.', opts:['review','to review','reviewing','reviewed'], ans:2, exp:'"Suggest" exige gerundio (-ing). Otros así: recommend, avoid, enjoy, consider.' },
+      { q:'The invoice ___ by Friday.', opts:['will send','will be sent','sends','is sending'], ans:1, exp:'Pasiva en futuro: will + be + participio pasado. Cuando lo importante es la acción, no el agente.' }
+    ],
+    B2: [
+      { q:'___ she known the risks, she would have refused.', opts:['If','Had','Has','Was'], ans:1, exp:'Condicional tipo 3 invertido (sin "if"): Had + sujeto + participio → would have + participio. Muy formal.' },
+      { q:'It\'s high time you ___ that report.', opts:['finish','finished','have finished','finishing'], ans:1, exp:'"It\'s high time" + past subjunctive expresa urgencia o reproche. Igual estructura que "I wish".' }
+    ]
+  },
+  vocab: {
+    legal: [
+      { q:'"Plaintiff" en un juicio es:', opts:['el juez','el demandado','el demandante','el abogado'], ans:2, exp:'"Plaintiff" = demandante (quien inicia). "Defendant" = demandado. Clave en documentos anglosajones.' },
+      { q:'"Enforceable contract" significa:', opts:['contrato vencido','contrato legalmente válido','contrato verbal','contrato anulado'], ans:1, exp:'"Enforceable" = que puede hacerse cumplir ante un tribunal. Opuesto: "void" (nulo) o "voidable".' },
+      { q:'"Power of Attorney" es:', opts:['poder judicial','poder notarial/mandato','sentencia','acusación'], ans:1, exp:'"Power of Attorney" = poder notarial, mandato. La persona que lo recibe es el "attorney-in-fact".' },
+      { q:'"Breach of contract" es:', opts:['cumplimiento de contrato','renovación','incumplimiento de contrato','rescisión'], ans:2, exp:'"Breach" = incumplimiento. "Breach of contract" activa remedies (indemnización, resolución, etc.).' }
+    ],
+    accounting: [
+      { q:'"Accounts receivable" son:', opts:['cuentas por pagar','cuentas por cobrar','activos fijos','pasivos corrientes'], ans:1, exp:'"Receivable" = por cobrar (dinero que nos deben). "Payable" = por pagar (dinero que debemos).' },
+      { q:'"Depreciation" en contabilidad es:', opts:['apreciación','amortización/depreciación','dividendo','provisión'], ans:1, exp:'"Depreciation" = desgaste de activos fijos tangibles. Para intangibles se usa "amortization".' },
+      { q:'"Working capital" es:', opts:['capital de trabajo (activo circ. - pasivo circ.)','capital social','utilidad neta','patrimonio'], ans:0, exp:'"Working capital" = Activo corriente − Pasivo corriente. Mide la liquidez operativa a corto plazo.' },
+      { q:'"Going concern" asume que:', opts:['la empresa está en quiebra','la empresa continuará operando indefinidamente','el ejercicio fiscal cerró','los activos se liquidarán'], ans:1, exp:'"Going concern" (empresa en marcha) es uno de los principios GAAP/NIIF básicos.' }
+    ],
+    business: [
+      { q:'"Stakeholder" es:', opts:['accionista','parte interesada en general','empleado','gerente'], ans:1, exp:'"Stakeholder" = cualquiera con interés en la organización. Más amplio que "shareholder" (accionista).' },
+      { q:'"Outstanding invoice" es:', opts:['factura excelente','factura pendiente de pago','factura electrónica','factura anulada'], ans:1, exp:'"Outstanding" en finanzas = pendiente/sin pagar. No confundir con el significado de "sobresaliente".' }
+    ],
+    general: [
+      { q:'"Overwhelmed" significa:', opts:['aburrido','emocionado','abrumado','confundido'], ans:2, exp:'"Overwhelmed" = abrumado, sobrepasado. "I\'m overwhelmed with work" = Estoy abrumado de trabajo.' },
+      { q:'"Dawn" es:', opts:['medianoche','amanecer','anochecer','mediodía'], ans:1, exp:'"Dawn" = amanecer/alba. Midnight = medianoche. Dusk = anochecer/crepúsculo. Noon = mediodía.' }
+    ]
+  }
+};
+
+let exList = [], exIdx = 0;
+
+function loadExercises() {
+  score = { ok:0, total:0 }; updateScore();
+  const mod = ['grammar','vocab'].includes(currentModule) ? currentModule : 'grammar';
+  let pool;
+  if (mod === 'vocab') {
+    pool = EX_BANK.vocab[currentTopic] || EX_BANK.vocab.general;
+  } else {
+    pool = EX_BANK.grammar[currentLevel] || EX_BANK.grammar.B1;
+  }
+  exList = shuffle(pool).slice(0, Math.min(5, pool.length));
+  exIdx = 0;
+  renderEx();
+}
+
+function shuffle(a) { return [...a].sort(() => Math.random() - .5); }
+
+function renderEx() {
+  const body = document.getElementById('epBody');
+  if (exIdx >= exList.length) {
+    const pct = exList.length ? Math.round((score.ok / score.total) * 100) : 0;
+    const color = pct >= 80 ? 'var(--accent2)' : pct >= 60 ? 'var(--accent)' : 'var(--danger)';
+    const msg = pct >= 80 ? '¡Excelente!' : pct >= 60 ? '¡Bien! Sigue así.' : 'Repasa con el tutor.';
+    body.innerHTML = `<div style="text-align:center;padding:2rem 1rem;">
+      <div style="font-size:10px;font-family:var(--mono);color:var(--muted);margin-bottom:.5rem">RESULTADO</div>
+      <div style="font-size:2.8rem;font-family:var(--serif);color:${color};">${pct}%</div>
+      <div style="font-size:13px;color:var(--muted);margin:.4rem 0 1rem">${score.ok} de ${score.total} correctas</div>
+      <div style="font-size:13px;margin-bottom:1rem;color:var(--text)">${msg}</div>
+      <button class="next-ex show" onclick="loadExercises()" style="display:block;max-width:160px;margin:0 auto">↺ Intentar de nuevo</button>
+    </div>`;
+    return;
+  }
+  const ex = exList[exIdx];
+  body.innerHTML = `
+    <div style="font-size:10px;font-family:var(--mono);color:var(--muted);margin-bottom:.6rem">${exIdx+1} / ${exList.length}</div>
+    <div class="ex-card">
+      <div class="ex-label">${currentModule === 'vocab' ? 'VOCABULARIO' : 'GRAMÁTICA'} · ${currentLevel}</div>
+      <div class="ex-q">${ex.q.replace(/___/g,'<em>___</em>')}</div>
+      <div class="ex-opts">${ex.opts.map((o,i)=>`<button class="opt-btn" onclick="checkAns(${i},${ex.ans},'${jEsc(ex.exp)}')">${o}</button>`).join('')}</div>
+      <div class="ex-fb" id="exFb"></div>
+      <button class="next-ex" id="nextEx" onclick="nextEx()">Siguiente →</button>
+    </div>`;
+}
+
+function jEsc(s) { return s.replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
+
+function checkAns(chosen, correct, exp) {
+  document.querySelectorAll('.opt-btn').forEach(b => b.disabled = true);
+  const btns = document.querySelectorAll('.opt-btn');
+  const fb = document.getElementById('exFb');
+  const nb = document.getElementById('nextEx');
+  score.total++;
+  if (chosen === correct) {
+    btns[chosen].classList.add('correct');
+    fb.className = 'ex-fb show ok';
+    fb.textContent = '¡Correcto! ' + exp;
+    score.ok++;
+  } else {
+    btns[chosen].classList.add('wrong');
+    btns[correct].classList.add('correct');
+    fb.className = 'ex-fb show ko';
+    fb.textContent = 'Incorrecto. ' + exp;
+  }
+  nb.classList.add('show');
+  updateScore();
+}
+
+function nextEx() { exIdx++; renderEx(); }
+
+function updateScore() {
+  document.getElementById('scoreDots').innerHTML = Array.from({length:score.total},(_,i)=>
+    `<div class="dot ${i<score.ok?'ok':'ko'}"></div>`).join('');
+  document.getElementById('scoreText').textContent = `${score.ok} / ${score.total}`;
+}
+</script>
+</body>
+</html>
